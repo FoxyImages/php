@@ -51,3 +51,11 @@ A minimal Ubuntu image based on `phusion/baseimage` with PHP from `ppa:ondrej/ph
  * curl
  * git
  * unzip
+
+## FrankenPHP (PHP 8.4)
+
+The production runtime is based on the official FrankenPHP ZTS image, not the Ubuntu FPM image. It runs as www-data on port 8080 in classic mode. Set APP_DOCUMENT_ROOT (default /app/www), TRUSTED_PROXIES (default 127.0.0.1) and optionally APP_CRONTAB to an absolute crontab path. The crontab runs as the application user using Supercronic; no host cron is necessary. A failed web or scheduler process terminates the container. Jobs should be idempotent and use distributed locking if multiple replicas are deployed. /healthz is a liveness check only. No production credentials should be baked into the image.
+
+Build locally: `docker build -f 8.4/frankenphp/Dockerfile -t sunfoxcz/php:8.4-frankenphp .`
+
+The GitHub workflow verifies builds and publishes the GHCR image on master or manual dispatch from master. The existing CLI/FPM Docker Hub publishing process is unchanged.
