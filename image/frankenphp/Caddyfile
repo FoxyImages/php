@@ -1,0 +1,14 @@
+{
+    auto_https off
+    admin off
+    frankenphp
+    servers {
+        trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1}
+    }
+}
+
+http://:8080 {
+    root * {$APP_DOCUMENT_ROOT:/app/www}
+    respond /healthz 200
+    php_server
+}
