@@ -47,8 +47,20 @@ jobs:
           docker run --rm "$image" php -r 'foreach (["intl","pdo_pgsql","pdo_mysql","redis","gd","bcmath"] as $e) { if (!extension_loaded($e)) exit(1); }'
           docker run --rm "$image" frankenphp validate --config /etc/caddy/Caddyfile --adapter caddyfile
           docker run -d --name smoke -p 127.0.0.1:8080:8080 "$image"
-          trap 'docker logs smoke; docker rm -f smoke' EXIT
-          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8080/healthz
+          trap 'docker inspect --format "{{json .State}}" smoke; docker logs smoke; docker rm -f smoke' EXIT
+          # A published port can reset connections while FrankenPHP is starting.
+          for attempt in $(seq 1 30); do
+            if curl --connect-timeout 2 --max-time 3 -fsS http://127.0.0.1:8080/healthz; then
+              exit 0
+            fi
+            if [ "$(docker inspect --format '{{.State.Running}}' smoke)" != true ]; then
+              echo "FrankenPHP exited before becoming ready" >&2
+              exit 1
+            fi
+            sleep 1
+          done
+          echo "FrankenPHP did not become ready" >&2
+          exit 1
       - name: Publish
         if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
         run: |
